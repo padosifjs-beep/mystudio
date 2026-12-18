@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="light" data-edit="true">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>작업 기록장</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand" id="brandBtn">
+        <span class="brand-name" id="brandTitle">작업 기록장</span>
+        <span class="brand-sub" id="brandSub">ARCHIVE / NOTES</span>
+      </button>
+
+      <nav class="tabs" aria-label="주 메뉴">
+        <button type="button" class="tab active" data-view="archive" id="tabArchive">
+          작업물 <span class="tab-count" id="countArchive">0</span>
+        </button>
+        <button type="button" class="tab" data-view="notes" id="tabNotes">
+          메모 <span class="tab-count" id="countNotes">0</span>
+        </button>
+        <button type="button" class="tab" data-view="config" id="tabConfig">
+          설정
+        </button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button type="button" class="util-btn" id="modeToggle" title="편집 버튼 표시 전환">편집</button>
+        <button type="button" class="util-btn" id="themeToggle" title="라이트/다크 전환">다크</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <div class="warn-bar" id="storageWarn" hidden></div>
+
+    <!-- 작업물 아카이브 -->
+    <section class="view active" id="view-archive">
+      <div class="toolbar">
+        <input type="search" class="input search" id="searchInput" placeholder="제목·메모·파일 검색  ( / )" />
+
+        <div class="toolbar-group">
+          <select class="select" id="categoryFilter" aria-label="분류">
+            <option value="all">분류: 전체</option>
+            <option value="음악">음악</option>
+            <option value="웹">웹</option>
+            <option value="영상">영상</option>
+            <option value="디자인">디자인</option>
+            <option value="문서">문서</option>
+            <option value="기타">기타</option>
+          </select>
+
+          <select class="select" id="statusFilter" aria-label="상태">
+            <option value="all">상태: 전체</option>
+            <option value="공개">공개</option>
+            <option value="작업중">작업중</option>
+            <option value="보관">보관</option>
+          </select>
+
+          <select class="select" id="sortSelect" aria-label="정렬">
+            <option value="newest">최신순</option>
+            <option value="oldest">등록순</option>
+            <option value="title">이름순</option>
+          </select>
+
+          <div class="seg" role="group" aria-label="보기 방식">
+            <button type="button" class="seg-btn active" id="viewGridBtn">격자</button>
+            <button type="button" class="seg-btn" id="viewListBtn">목록</button>
+          </div>
+
+          <button type="button" class="btn primary edit-only" id="addWorkBtn">+ 등록</button>
+        </div>
+      </div>
+
+      <div class="meta-line" id="archiveMeta">0건</div>
+      <div id="worksContainer" class="works-grid"></div>
+    </section>
+
+    <!-- 메모 -->
+    <section class="view" id="view-notes">
+      <div class="notes-layout" id="notesLayout">
+        <aside class="notes-list-pane">
+          <div class="notes-list-head">
+            <button type="button" class="btn primary full" id="newNoteBtn">+ 새 메모</button>
+            <input type="search" class="input" id="noteSearch" placeholder="메모 검색" />
+            <select class="select full" id="noteTagFilter" aria-label="메모 분류">
+              <option value="all">분류: 전체</option>
+              <option value="작업">작업</option>
+              <option value="아이디어">아이디어</option>
+              <option value="가사">가사</option>
+              <option value="할일">할일</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div class="notes-list" id="noteList"></div>
+        </aside>
+
+        <div class="notes-editor-pane">
+          <div class="editor-bar">
+            <button type="button" class="util-btn mobile-only" id="noteBackBtn">← 목록</button>
+            <button type="button" class="util-btn" id="notePinBtn">고정</button>
+            <select class="select compact" id="noteTagSelect" aria-label="현재 메모 분류">
+              <option value="작업">작업</option>
+              <option value="아이디어">아이디어</option>
+              <option value="가사">가사</option>
+              <option value="할일">할일</option>
+              <option value="기타">기타</option>
+            </select>
+            <button type="button" class="util-btn" id="noteFontBtn">고정폭</button>
+            <button type="button" class="util-btn" id="noteCopyBtn">복사</button>
+            <button type="button" class="util-btn" id="noteExportBtn">.md</button>
+            <button type="button" class="util-btn danger" id="noteDeleteBtn">삭제</button>
+            <span class="save-indicator" id="noteStatus">저장됨</span>
+          </div>
+
+          <input type="text" class="note-title" id="noteTitle" placeholder="제목" />
+          <textarea class="note-body" id="noteBody" placeholder="여기에 적으면 바로 저장됩니다."></textarea>
+        </div>
+      </div>
+    </section>
+
+    <!-- 설정 -->
+    <section class="view" id="view-config">
+      <div class="config-grid">
+        <div class="config-block">
+          <h2 class="block-title">기본 정보</h2>
+          <form id="cfgForm">
+            <div class="field">
+              <label for="cfgTitle">사이트 이름</label>
+              <input type="text" class="input" id="cfgTitle" maxlength="40" required />
+            </div>
+            <div class="field">
+              <label for="cfgSub">서브 표기</label>
+              <input type="text" class="input" id="cfgSub" maxlength="40" placeholder="예: ARCHIVE / NOTES" />
+            </div>
+            <div class="field">
+              <label>강조색</label>
+              <div class="swatch-row" id="accentRow">
+                <button type="button" class="swatch-btn" data-accent="vermilion">
+                  <span class="swatch-chip" style="background:#c84b31;"></span>주홍
+                </button>
+                <button type="button" class="swatch-btn" data-accent="cobalt">
+                  <span class="swatch-chip" style="background:#234e9e;"></span>코발트
+                </button>
+                <button type="button" class="swatch-btn" data-accent="forest">
+                  <span class="swatch-chip" style="background:#2d6a4f;"></span>포레스트
+                </button>
+                <button type="button" class="swatch-btn" data-accent="ink">
+                  <span class="swatch-chip" style="background:#181816;"></span>모노
+                </button>
+              </div>
+            </div>
+            <button type="submit" class="btn primary">저장</button>
+          </form>
+        </div>
+
+        <div class="config-block">
+          <h2 class="block-title">저장소 · 백업</h2>
+          <p class="block-note">
+            작업물 파일과 메모는 현재 브라우저의 IndexedDB에 보관됩니다.
+            기기 이동이나 브라우저 정리 전에 백업 파일을 내려두세요.
+          </p>
+          <div class="storage-line" id="storageText">계산 중...</div>
+          <div class="meter"><div class="meter-fill" id="storageBar"></div></div>
+
+          <div class="stack-actions">
+            <button type="button" class="btn primary" id="exportBtn">전체 백업 내려받기 (.json)</button>
+            <label class="btn secondary file-btn">
+              백업 불러오기 (.json)
+              <input type="file" id="importInput" accept="application/json,.json" hidden />
+            </label>
+            <button type="button" class="btn danger-outline edit-only" id="resetBtn">데이터 전체 초기화</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 작업물 등록·수정 모달 -->
+  <div class="modal-bg" id="workModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="workModalTitle">
+      <div class="modal-head">
+        <h2 id="workModalTitle">작업물 등록</h2>
+        <button type="button" class="icon-close" id="closeWorkModal" aria-label="닫기">×</button>
+      </div>
+
+      <form id="workForm">
+        <div class="field">
+          <label for="wfTitle">제목</label>
+          <input type="text" class="input" id="wfTitle" required placeholder="예: Night Sketch 03" />
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="wfCat">분류</label>
+            <select class="select full" id="wfCat">
+              <option value="음악">음악</option>
+              <option value="웹">웹</option>
+              <option value="영상">영상</option>
+              <option value="디자인">디자인</option>
+              <option value="문서">문서</option>
+              <option value="기타">기타</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="wfStatus">상태</label>
+            <select class="select full" id="wfStatus">
+              <option value="공개">공개</option>
+              <option value="작업중">작업중</option>
+              <option value="보관">보관</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="wfMeta">짧은 메타 (선택)</label>
+          <input type="text" class="input" id="wfMeta" placeholder="예: 136 BPM · F minor / HTML·JS" />
+        </div>
+
+        <div class="field">
+          <label for="wfDesc">메모 / 설명</label>
+          <textarea class="textarea" id="wfDesc" rows="4" placeholder="작업 과정, 사용 도구, 수정할 내용"></textarea>
+        </div>
+
+        <div class="field">
+          <label for="wfLink">외부 링크 (선택)</label>
+          <input type="text" class="input" id="wfLink" placeholder="https://" />
+        </div>
+
+        <div class="field">
+          <label>커버 이미지 (선택)</label>
+          <label class="drop" id="coverDrop">
+            클릭하거나 이미지를 끌어놓기
+            <input type="file" id="wfCover" accept="image/*" hidden />
+          </label>
+          <div class="attached" id="coverPreview" hidden>
+            <img id="coverPreviewImg" alt="" />
+            <span class="attached-name" id="coverPreviewName"></span>
+            <button type="button" class="util-btn danger" id="clearCover">제거</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>첨부 파일 (선택 — 음원·영상·이미지·PDF 등)</label>
+          <label class="drop" id="fileDrop">
+            클릭하거나 파일을 끌어놓기
+            <input type="file" id="wfFile" hidden />
+          </label>
+          <div class="attached" id="filePreview" hidden>
+            <span class="mono-tag">FILE</span>
+            <span class="attached-name" id="filePreviewName"></span>
+            <button type="button" class="util-btn danger" id="clearFile">제거</button>
+          </div>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" class="btn secondary" id="cancelWorkModal">취소</button>
+          <button type="submit" class="btn primary">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 작업물 상세 모달 -->
+  <div class="modal-bg" id="detailModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <div class="mono-line" id="detailMeta"></div>
+        <button type="button" class="icon-close" id="closeDetailModal" aria-label="닫기">×</button>
+      </div>
+      <div id="detailBody"></div>
+      <div class="modal-foot" id="detailFoot"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
